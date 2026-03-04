@@ -1,0 +1,331 @@
+<div class="lib">
+  <div class="lib__noise"></div>
+  <div class="lib__vignette"></div>
+
+  <!-- ══ HEADER ══════════════════════════════════════════════ -->
+  <header class="topbar">
+    <div class="topbar__inner">
+
+      <div class="topbar__brand">
+        <svg class="topbar__logo" width="32" height="32" viewBox="0 0 32 32" fill="none">
+          <rect x="4"  y="3" width="12" height="26" rx="1.5" stroke="#d4a853" stroke-width="1.4" fill="none"/>
+          <rect x="12" y="3" width="12" height="26" rx="1.5" stroke="#d4a853" stroke-width="1.4" fill="none"/>
+          <rect x="20" y="7" width="9"  height="22" rx="1.5" stroke="#d4a853" stroke-width="1.4" fill="none"/>
+          <line x1="7"  y1="9"  x2="12" y2="9"  stroke="#d4a853" stroke-width=".9"/>
+          <line x1="7"  y1="12" x2="12" y2="12" stroke="#d4a853" stroke-width=".9"/>
+          <line x1="15" y1="9"  x2="21" y2="9"  stroke="#d4a853" stroke-width=".9"/>
+          <line x1="15" y1="12" x2="21" y2="12" stroke="#d4a853" stroke-width=".9"/>
+        </svg>
+        <div>
+          <h1 class="topbar__name">Manga Library</h1>
+          <span class="topbar__tagline">Library For MangaBooks</span>
+        </div>
+      </div>
+
+      <div class="topbar__stats">
+        <div class="stat">
+          <span class="stat__n">{{ books.length }}</span>
+          <span class="stat__l">Total</span>
+        </div>
+        <div class="stat__div"></div>
+        <div class="stat">
+          <span class="stat__n">{{ countByStatus('Available') }}</span>
+          <span class="stat__l">Available</span>
+        </div>
+        <div class="stat__div"></div>
+        <div class="stat">
+          <span class="stat__n">{{ countByStatus('Borrowed') }}</span>
+          <span class="stat__l">Borrowed</span>
+        </div>
+      </div>
+
+      <button class="topbar__add-btn" (click)="openAdd()">
+        <span>＋</span> Add Manga
+      </button>
+
+    </div>
+  </header>
+
+  <!-- ══ TOOLBAR ══════════════════════════════════════════════ -->
+  <div class="toolbar">
+    <div class="toolbar__inner">
+
+      <div class="search-box">
+        <svg class="search-box__icon" width="16" height="16" viewBox="0 0 16 16" fill="none">
+          <circle cx="6.5" cy="6.5" r="4.5" stroke="currentColor" stroke-width="1.4"/>
+          <line x1="10" y1="10" x2="14" y2="14" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+        </svg>
+        <input class="search-box__inp" [(ngModel)]="query"
+               placeholder="Search by title, author, ISBN…" />
+        <button class="search-box__clear" *ngIf="query" (click)="query=''">✕</button>
+      </div>
+
+      <div class="filters">
+        <select class="filter-sel" [(ngModel)]="filterGenre">
+          <option value="">All Genres</option>
+          <option *ngFor="let g of genres">{{ g }}</option>
+        </select>
+        <select class="filter-sel" [(ngModel)]="filterStatus">
+          <option value="">All Status</option>
+          <option>Available</option>
+          <option>Borrowed</option>
+          <option>Reserved</option>
+        </select>
+      </div>
+
+      <div class="view-btns">
+        <button class="view-btn" [class.view-btn--on]="view==='grid'"  (click)="view='grid'"  title="Grid">
+          <svg width="15" height="15" viewBox="0 0 15 15" fill="currentColor">
+            <rect x="0" y="0" width="6" height="6" rx="1"/><rect x="9" y="0" width="6" height="6" rx="1"/>
+            <rect x="0" y="9" width="6" height="6" rx="1"/><rect x="9" y="9" width="6" height="6" rx="1"/>
+          </svg>
+        </button>
+        <button class="view-btn" [class.view-btn--on]="view==='table'" (click)="view='table'" title="Table">
+          <svg width="15" height="15" viewBox="0 0 15 15" fill="currentColor">
+            <rect x="0" y="0" width="15" height="3" rx="1"/><rect x="0" y="5" width="15" height="2" rx="1"/>
+            <rect x="0" y="9" width="15" height="2" rx="1"/><rect x="0" y="13" width="15" height="2" rx="1"/>
+          </svg>
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ══ MAIN ════════════════════════════════════════════════ -->
+  <main class="main">
+
+    <!-- EMPTY STATE -->
+    @if (filtered().length === 0) {
+      <div class="empty">
+        <div class="empty__glyph">⊘</div>
+        <p class="empty__title">No books found</p>
+        <p class="empty__sub" *ngIf="query || filterGenre || filterStatus">
+          Try adjusting your search or filters.
+        </p>
+        <p class="empty__sub" *ngIf="!query && !filterGenre && !filterStatus">
+          Click <strong>Add Book</strong> to start your collection.
+        </p>
+      </div>
+    }
+
+    <!-- GRID VIEW -->
+    @if (view === 'grid' && filtered().length > 0) {
+      <div class="grid">
+        @for (b of filtered(); track b.id; let i = $index) {
+          <article class="card" [attr.data-status]="b.status" [style.animation-delay]="i*0.04+'s'">
+
+            <div class="card__spine" [style.background]="spineColor(b.genre)"></div>
+
+            <div class="card__body">
+              <div class="card__head">
+                <div class="card__badges">
+                  <span class="badge badge--genre">{{ b.genre || 'Uncategorised' }}</span>
+                  <span class="badge" [attr.data-st]="statusKey(b.status)">{{ b.status || 'Available' }}</span>
+                </div>
+                <div class="card__actions">
+                  <button class="icon-btn" (click)="openEdit(b)" title="Edit">
+                    <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
+                      <path d="M9 2l2 2L4 11H2V9z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+                    </svg>
+                  </button>
+                  <button class="icon-btn icon-btn--del" (click)="deleteBook(b.id)" title="Delete">
+                    <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
+                      <line x1="2" y1="2" x2="11" y2="11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                      <line x1="11" y1="2" x2="2" y2="11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <h3 class="card__title">{{ b.title }}</h3>
+              <p class="card__author">{{ b.author }}</p>
+
+              <p class="card__desc">{{ b.description || '—' }}</p>
+
+              <div class="card__meta">
+                <span class="meta-item" *ngIf="b.year">
+                  <span class="meta-item__k">Year</span>
+                  <span class="meta-item__v">{{ b.year }}</span>
+                </span>
+                <span class="meta-item" *ngIf="b.pages">
+                  <span class="meta-item__k">Pages</span>
+                  <span class="meta-item__v">{{ b.pages }}</span>
+                </span>
+                <span class="meta-item" *ngIf="b.language">
+                  <span class="meta-item__k">Lang</span>
+                  <span class="meta-item__v">{{ b.language }}</span>
+                </span>
+              </div>
+
+              <div class="card__foot">
+                <span class="card__price">₱{{ fmt(b.price) }}</span>
+                <span class="card__isbn" *ngIf="b.isbn">{{ b.isbn }}</span>
+              </div>
+            </div>
+
+          </article>
+        }
+      </div>
+    }
+
+    <!-- TABLE VIEW -->
+    @if (view === 'table' && filtered().length > 0) {
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead>
+            <tr>
+              <th (click)="sort('title')"    class="tbl__th tbl__th--sort">Title {{ sortArrow('title') }}</th>
+              <th (click)="sort('author')"   class="tbl__th tbl__th--sort">Author {{ sortArrow('author') }}</th>
+              <th (click)="sort('genre')"    class="tbl__th tbl__th--sort">Genre {{ sortArrow('genre') }}</th>
+              <th (click)="sort('year')"     class="tbl__th tbl__th--sort">Year {{ sortArrow('year') }}</th>
+              <th class="tbl__th">Publisher</th>
+              <th class="tbl__th">ISBN</th>
+              <th (click)="sort('price')"    class="tbl__th tbl__th--sort">Price {{ sortArrow('price') }}</th>
+              <th (click)="sort('status')"   class="tbl__th tbl__th--sort">Status {{ sortArrow('status') }}</th>
+              <th class="tbl__th tbl__th--act"></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (b of filtered(); track b.id) {
+              <tr class="tbl__row">
+                <td class="tbl__td tbl__td--title">{{ b.title }}</td>
+                <td class="tbl__td">{{ b.author }}</td>
+                <td class="tbl__td"><span class="badge badge--genre">{{ b.genre }}</span></td>
+                <td class="tbl__td tbl__td--mono">{{ b.year }}</td>
+                <td class="tbl__td tbl__td--muted">{{ b.publisher }}</td>
+                <td class="tbl__td tbl__td--mono tbl__td--muted">{{ b.isbn }}</td>
+                <td class="tbl__td tbl__td--mono">₱{{ fmt(b.price) }}</td>
+                <td class="tbl__td"><span class="badge" [attr.data-st]="statusKey(b.status)">{{ b.status }}</span></td>
+                <td class="tbl__td tbl__td--act">
+                  <button class="icon-btn" (click)="openEdit(b)" title="Edit">✎</button>
+                  <button class="icon-btn icon-btn--del" (click)="deleteBook(b.id)" title="Delete">✕</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+  </main>
+
+  <!-- ══ MODAL (Add / Edit) ════════════════════════════════════ -->
+  @if (modal.open) {
+    <div class="overlay" (click)="closeModal()">
+      <div class="modal" (click)="$event.stopPropagation()">
+
+        <div class="modal__header">
+          <div class="modal__header-rule"></div>
+          <h2 class="modal__title">{{ modal.mode === 'add' ? 'Add New Manga' : 'Edit Manga' }}</h2>
+          <button class="modal__close" (click)="closeModal()">✕</button>
+        </div>
+
+        <div class="modal__body">
+
+          <!-- Row 1 -->
+          <div class="mrow mrow--2">
+            <div class="mfield" [class.mfield--err]="errs['title']">
+                <label class="mlabel">Title <sup>*</sup></label>
+                <input class="minp" [(ngModel)]="draft.title" (ngModelChange)="clearErr('title')" placeholder="Book title" />
+              <span class="merr" *ngIf="errs['title']">{{ errs['title'] }}</span>
+            </div>
+            <div class="mfield" [class.mfield--err]="errs['author']">
+              <label class="mlabel">Author <sup>*</sup></label>
+              <input class="minp" [(ngModel)]="draft.author" (ngModelChange)="clearErr('author')" placeholder="Author name" />
+              <span class="merr" *ngIf="errs['author']">{{ errs['author'] }}</span>
+            </div>
+          </div>
+
+          <!-- Row 2 -->
+          <div class="mrow mrow--3">
+            <div class="mfield">
+              <label class="mlabel">Genre <sup>*</sup></label>
+              <select class="minp" [(ngModel)]="draft.genre">
+                <option value="">— Select —</option>
+                <option *ngFor="let g of genres">{{ g }}</option>
+              </select>
+            </div>
+            <div class="mfield">
+              <label class="mlabel">Publisher</label>
+              <input class="minp" [(ngModel)]="draft.publisher" placeholder="Publisher name" />
+            </div>
+            <div class="mfield">
+              <label class="mlabel">Language</label>
+              <select class="minp" [(ngModel)]="draft.language">
+                <option value="">— Select —</option>
+                <option>English</option><option>Filipino</option><option>Spanish</option>
+                <option>French</option><option>German</option><option>Japanese</option>
+                <option>Chinese</option><option>Korean</option><option>Other</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Row 3 -->
+          <div class="mrow mrow--4">
+            <div class="mfield">
+              <label class="mlabel">ISBN</label>
+              <input class="minp" [(ngModel)]="draft.isbn" placeholder="978-X-XXX-XXXXX-X" />
+            </div>
+            <div class="mfield">
+              <label class="mlabel">Year Published</label>
+              <input class="minp" [(ngModel)]="draft.year" type="number" min="1000" max="2099" placeholder="2024" />
+            </div>
+            <div class="mfield">
+              <label class="mlabel">Pages</label>
+              <input class="minp" [(ngModel)]="draft.pages" type="number" min="1" placeholder="320" />
+            </div>
+            <div class="mfield">
+              <label class="mlabel">Price (₱)</label>
+              <input class="minp" [(ngModel)]="draft.price" type="number" min="0" step="0.01" placeholder="0.00" />
+            </div>
+          </div>
+
+          <!-- Row 4 -->
+          <div class="mrow mrow--2">
+            <div class="mfield">
+              <label class="mlabel">Availability Status</label>
+              <select class="minp" [(ngModel)]="draft.status">
+                <option>Available</option>
+                <option>Borrowed</option>
+                <option>Reserved</option>
+                <option>Lost</option>
+                <option>Damaged</option>
+              </select>
+            </div>
+            <div class="mfield">
+              <label class="mlabel">Edition</label>
+              <input class="minp" [(ngModel)]="draft.edition" placeholder="e.g. 3rd Edition" />
+            </div>
+          </div>
+
+          <!-- Row 5 — description full width -->
+          <div class="mrow mrow--1">
+            <div class="mfield">
+              <label class="mlabel">Description / Synopsis</label>
+              <textarea class="minp minp--ta" [(ngModel)]="draft.description"
+                        rows="3" placeholder="Brief synopsis or notes about the book…"></textarea>
+            </div>
+          </div>
+
+        </div><!-- /modal__body -->
+
+        <div class="modal__foot">
+          <button class="mbtn mbtn--ghost" (click)="closeModal()">Cancel</button>
+          <button class="mbtn mbtn--primary" (click)="saveBook()" [class.mbtn--loading]="saving">
+            {{ saving ? 'Saving…' : (modal.mode === 'add' ? 'Add to Library' : 'Save Changes') }}
+          </button>
+        </div>
+
+      </div>
+    </div>
+  }
+
+  <!-- ══ TOAST ════════════════════════════════════════════════ -->
+  <div class="toast" [class.toast--show]="toast.show" [class.toast--err]="toast.err">
+    <span class="toast__dot"></span>
+    {{ toast.msg }}
+  </div>
+
+</div>
+
+<router-outlet />
